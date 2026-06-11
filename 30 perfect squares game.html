@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The 30 Box Challenge</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --panel-bg: #ffffff;
+            --text-dark: #2c3e50;
+            --text-muted: #7f8c8d;
+            --closed-color: #ff7675;
+            --open-color: #55efc4;
+            --accent-gold: #fdcb6e;
+            --primary-blue: #74b9ff;
+        }
+
+        body {
+            font-family: 'Quicksand', 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        h1 { margin-bottom: 5px; color: #2d3436; font-weight: 700; }
+        .subtitle { margin-top: 0; color: var(--text-muted); font-size: 1.1rem; margin-bottom: 25px; }
+        
+        .game-container {
+            display: flex;
+            gap: 30px;
+            max-width: 1100px;
+            width: 100%;
+            align-items: flex-start;
+        }
+
+        /* Instructions Sidebar */
+        .instructions-panel {
+            flex: 1;
+            background: var(--panel-bg);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.04);
+            border-top: 6px solid var(--primary-blue);
+        }
+        .instructions-panel h2 { margin-top: 0; color: #2d3436; font-size: 1.4rem; }
+        .instructions-panel h3 { color: #0984e3; font-size: 1.1rem; margin-bottom: 5px; }
+        .instructions-panel ol, .instructions-panel ul { padding-left: 20px; }
+        .instructions-panel li { margin-bottom: 10px; line-height: 1.5; font-size: 0.95rem; }
+        
+        .math-hint {
+            background-color: #edf2f7;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 0.9rem;
+            color: #2d3748;
+            border-left: 4px solid var(--accent-gold);
+            margin-top: 15px;
+        }
+
+        /* Game Board Area */
+        .game-panel {
+            flex: 1.4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .controls {
+            background: var(--panel-bg);
+            padding: 15px 25px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.04);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            width: 100%;
+            box-sizing: border-box;
+            justify-content: space-between;
+        }
+        .btn-group { display: flex; gap: 10px; }
+        
+        button {
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        button:hover { background-color: #0984e3; transform: translateY(-1px); }
+        button:disabled { background-color: #dcdde1; cursor: not-allowed; transform: none; }
+        #reset-btn { background-color: #fab1a0; color: #c0392b; }
+        #reset-btn:hover { background-color: #ff7675; }
+
+        .status-tracker {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #2d3436;
+            background: #eccc68;
+            padding: 6px 15px;
+            border-radius: 20px;
+        }
+
+        /* The 30 Grid Container */
+        .grid-wrapper {
+            position: relative;
+            width: 100%;
+            background: var(--panel-bg);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.04);
+            box-sizing: border-box;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 12px;
+            width: 100%;
+        }
+
+        /* Hardcoded Boxes to bypass browser load errors */
+        .box {
+            aspect-ratio: 1.1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 1.3rem;
+            transition: background-color 0.4s ease, transform 0.2s;
+            position: relative;
+            user-select: none;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+        .closed { background-color: var(--closed-color); color: white; }
+        .open { background-color: var(--open-color); color: #2c3e50; }
+        
+        .touch-count {
+            font-size: 0.75rem;
+            opacity: 0.8;
+            margin-top: 4px;
+            font-weight: normal;
+        }
+
+        /* Avatar overlay tracking layout */
+        #student-avatar {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            transition: all 0.25s linear;
+            z-index: 10;
+            pointer-events: none;
+            display: none;
+        }
+
+        .active-flip {
+            transform: scale(1.15);
+            box-shadow: 0 0 15px var(--accent-gold);
+            z-index: 5;
+        }
+
+        /* Modals setup */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(44, 62, 80, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.show { opacity: 1; pointer-events: auto; }
+        
+        .modal-card {
+            background: white;
+            padding: 35px;
+            border-radius: 20px;
+            max-width: 580px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+            transform: translateY(-30px);
+            transition: transform 0.3s ease;
+            box-sizing: border-box;
+        }
+        .modal-overlay.show .modal-card { transform: translateY(0); }
+        
+        #intro-modal .modal-card { border-top: 8px solid var(--primary-blue); text-align: left; }
+        #conclusion-modal .modal-card { border-top: 8px solid var(--open-color); }
+        
+        .modal-card h2 { color: #2d3436; font-size: 1.8rem; margin-top: 0; margin-bottom: 15px;}
+        .modal-card p { font-size: 1.05rem; line-height: 1.6; color: #636e72; margin-bottom: 15px; }
+        
+        .highlight-math {
+            background: #ffeaa7;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-weight: bold;
+            color: #d35400;
+        }
+        
+        .investigation-box {
+            background-color: #f1f2f6;
+            border: 2px dashed #74b9ff;
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 20px;
+            text-align: left;
+        }
+        .investigation-box h4 { margin: 0 0 5px 0; color: #0984e3; font-size: 1.1rem; }
+
+        @media (max-width: 900px) {
+            .game-container { flex-direction: column; }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <h1>📦 The 30 Box Challenge</h1>
+    <p class="subtitle">An exploration of factors, multiples, and algebraic patterns.</p>
+
+    <div class="game-container">
+        
+        <div class="instructions-panel">
+            <h2>📜 How to Play</h2>
+            <p>30 closed boxes. 30 students walk past. Watch how factors decide their final states!</p>
+            
+            <h3>The Rules:</h3>
+            <ol>
+                <li>All boxes start <strong style="color:var(--closed-color)">CLOSED (Coral Red)</strong>.</li>
+                <li><strong>Student #1</strong> flips every box.</li>
+                <li><strong>Student #2</strong> flips every 2nd box (multiples of 2).</li>
+                <li><strong>Student #3</strong> flips every 3rd box (multiples of 3), up to Student #30.</li>
+            </ol>
+
+            <h3>🎯 Mini Challenges:</h3>
+            <ul>
+                <li>Look closely at <strong>Box #12</strong> and <strong>Box #24</strong>. Why do they get flipped so much?</li>
+                <li>Before hitting "Fast Forward All", can you guess exactly which boxes will stay open?</li>
+            </ul>
+
+            <div class="math-hint">
+                <strong>💡 Clue for Thinkers:</strong> 
+                Count the total flips on the green boxes when the game finishes. What makes those flip counts unique?
+            </div>
+        </div>
+
+        <div class="game-panel">
+            <div class="controls">
+                <div class="btn-group">
+                    <button id="next-btn" onclick="startStudentJourney()">Send Next Student</button>
+                    <button id="fast-btn" onclick="runInstantConclusion()">Fast Forward All</button>
+                    <button id="reset-btn" onclick="resetGame()">Reset Board</button>
+                </div>
+                <div class="status-tracker" id="status">Ready for Student #1</div>
+            </div>
+
+            <div class="grid-wrapper" id="wrapper">
+                <div id="student-avatar" style="background-image: url('data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 64 64\'><circle cx=\'32\' cy=\'20\' r=\'12\' fill=\'%23ffdb9b\'/><circle cx=\'32\' cy=\'52\' r=\'16\' fill=\'%2374b9ff\'/><circle cx=\'26\' cy=\'18\' r=\'2\' fill=\'%232c3e50\'/><circle cx=\'38\' cy=\'18\' r=\'2\' fill=\'%232c3e50\'/><path d=\'M26 26 Q32 30 38 26\' stroke=\'%232c3e50\' stroke-width=\'2\' fill=\'none\'/><path d=\'M20 14 Q32 6 44 14\' stroke=\'%232d3436\' stroke-width=\'5\' fill=\'none\'/></svg>');"></div>
+                
+                <div class="grid" id="grid">
+                    <div id="box-1" class="box closed"><span>1</span><span class="touch-count" id="count-1">0 flips</span></div>
+                    <div id="box-2" class="box closed"><span>2</span><span class="touch-count" id="count-2">0 flips</span></div>
+                    <div id="box-3" class="box closed"><span>3</span><span class="touch-count" id="count-3">0 flips</span></div>
+                    <div id="box-4" class="box closed"><span>4</span><span class="touch-count" id="count-4">0 flips</span></div>
+                    <div id="box-5" class="box closed"><span>5</span><span class="touch-count" id="count-5">0 flips</span></div>
+                    <div id="box-6" class="box closed"><span>6</span><span class="touch-count" id="count-6">0 flips</span></div>
+                    <div id="box-7" class="box closed"><span>7</span><span class="touch-count" id="count-7">0 flips</span></div>
+                    <div id="box-8" class="box closed"><span>8</span><span class="touch-count" id="count-8">0 flips</span></div>
+                    <div id="box-9" class="box closed"><span>9</span><span class="touch-count" id="count-9">0 flips</span></div>
+                    <div id="box-10" class="box closed"><span>10</span><span class="touch-count" id="count-10">0 flips</span></div>
+                    <div id="box-11" class="box closed"><span>11</span><span class="touch-count" id="count-11">0 flips</span></div>
+                    <div id="box-12" class="box closed"><span>12</span><span class="touch-count" id="count-12">0 flips</span></div>
+                    <div id="box-13" class="box closed"><span>13</span><span class="touch-count" id="count-13">0 flips</span></div>
+                    <div id="box-14" class="box closed"><span>14</span><span class="touch-count" id="count-14">0 flips</span></div>
+                    <div id="box-15" class="box closed"><span>15</span><span class="touch-count" id="count-15">0 flips</span></div>
+                    <div id="box-16" class="box closed"><span>16</span><span class="touch-count" id="count-16">0 flips</span></div>
+                    <div id="box-17" class="box closed"><span>17</span><span class="touch-count" id="count-17">0 flips</span></div>
+                    <div id="box-18" class="box closed"><span>18</span><span class="touch-count" id="count-18">0 flips</span></div>
+                    <div id="box-19" class="box closed"><span>19</span><span class="touch-count" id="count-19">0 flips</span></div>
+                    <div id="box-20" class="box closed"><span>20</span><span class="touch-count" id="count-20">0 flips</span></div>
+                    <div id="box-21" class="box closed"><span>21</span><span class="touch-count" id="count-21">0 flips</span></div>
+                    <div id="box-22" class="box closed"><span>22</span><span class="touch-count" id="count-22">0 flips</span></div>
+                    <div id="box-23" class="box closed"><span>23</span><span class="touch-count" id="count-23">0 flips</span></div>
+                    <div id="box-24" class="box closed"><span>24</span><span class="touch-count" id="count-24">0 flips</span></div>
+                    <div id="box-25" class="box closed"><span>25</span><span class="touch-count" id="count-25">0 flips</span></div>
+                    <div id="box-26" class="box closed"><span>26</span><span class="touch-count" id="count-26">0 flips</span></div>
+                    <div id="box-27" class="box closed"><span>27</span><span class="touch-count" id="count-27">0 flips</span></div>
+                    <div id="box-28" class="box closed"><span>28</span><span class="touch-count" id="count-28">0 flips</span></div>
+                    <div id="box-29" class="box closed"><span>29</span><span class="touch-count" id="count-29">0 flips</span></div>
+                    <div id="box-30" class="box closed"><span>30</span><span class="touch-count" id="count-30">0 flips</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay show" id="intro-modal">
+        <div class="modal-card">
+            <h2>🕵️‍♂️ Welcome to the Box Challenge!</h2>
+            <p><strong>What is this game about?</strong><br>
+            This is an interactive mathematical experiment. You are looking at 30 closed boxes. In a moment, 30 students will walk down the row one by one.</p>
+            <p>Each student has a specific number assignment. Student #1 flips every single box. Student #2 flips boxes 2, 4, 6, 8... Student #3 flips boxes 3, 6, 9... and so on.</p>
+            <p><strong>Your Goal:</strong> Use your knowledge of <em>factors</em> and <em>multiples</em> to spot the hidden algebraic pattern and predict which boxes will be left wide open at the very end!</p>
+            <button onclick="closeIntro()" style="background-color: var(--primary-blue); color: white; font-size:1.1rem; width:100%; margin-top:10px; cursor:pointer;">Let's Start the Experiment! 🚀</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="conclusion-modal">
+        <div class="modal-card">
+            <h2>🎉 Investigation Complete!</h2>
+            <p>Look at the board! Out of 30 boxes, only boxes <strong>1, 4, 9, 16, and 25</strong> remain standing <span style="color: #10b981; font-weight:bold;">OPEN</span>!</p>
+            <p><strong>The Mathematical Proof:</strong><br>
+            Most numbers have factors that come in matched pairs (e.g., 12 has $1 \times 12, 2 \times 6, 3 \times 4$). An <strong>even</strong> number of factors means a box gets flipped back and forth evenly, ending up closed.</p>
+            <p>However, <span class="highlight-math">Perfect Squares</span> have a factor that multiplies by itself (like $5 \times 5 = 25$). Since that number can't walk by twice, they have an <strong>ODD number of factors</strong>, leaving them permanently open!</p>
+            
+            <div class="investigation-box">
+                <h4>🧠 The Ultimate Brain Teaser:</h4>
+                <p style="margin:0; font-size:0.95rem; color:#2c3e50;">
+                    Using this experiment, we discovered all the perfect square numbers <strong>below 30</strong>. 
+                    Based on the exact same logic, what if we played this game with <strong>100 boxes</strong>? Which boxes would be left open? What about a game with <strong>1,000 boxes</strong>? Turn to your neighbor and share your predictions!
+                </p>
+            </div>
+            <button onclick="closeConclusion()" style="background-color: var(--open-color); color: #2c3e50; font-size:1.1rem; width:100%; margin-top:20px; font-weight:bold; cursor:pointer;">Close & Review Grid</button>
+        </div>
+    </div>
+
+    <script>
+        let currentStudent = 0;
+        const totalBoxes = 30;
+        let boxStates = Array(totalBoxes).fill(false);
+        let touchCounts = Array(totalBoxes).fill(0);
+        let isAnimating = false;
+
+        function closeIntro() {
+            document.getElementById('intro-modal').classList.remove('show');
+        }
+
+        async function startStudentJourney() {
+            if (currentStudent >= totalBoxes || isAnimating) return;
+            isAnimating = true;
+            currentStudent++;
+            
+            document.getElementById('status').innerText = `Student #${currentStudent} Running...`;
+            document.getElementById('next-btn').disabled = true;
+            document.getElementById('fast-btn').disabled = true;
+
+            const avatar = document.getElementById('student-avatar');
+            avatar.style.display = 'block';
+
+            let targets = [];
+            for (let i = currentStudent; i <= totalBoxes; i += currentStudent) {
+                targets.push(i);
+            }
+
+            for (let target of targets) {
+                const boxEl = document.getElementById(`box-${target}`);
+                
+                avatar.style.top = `${boxEl.offsetTop + (boxEl.offsetHeight/2) - 25}px`;
+                avatar.style.left = `${boxEl.offsetLeft + (boxEl.offsetWidth/2) - 25}px`;
+                
+                await new Promise(resolve => setTimeout(resolve, 250));
+                
+                const index = target - 1;
+                boxStates[index] = !boxStates[index];
+                touchCounts[index]++;
+                
+                boxEl.classList.add('active-flip');
+                if (boxStates[index]) {
+                    boxEl.className = 'box open active-flip';
+                } else {
+                    boxEl.className = 'box closed active-flip';
+                }
+                document.getElementById(`count-${target}`).innerText = `${touchCounts[index]} flip${touchCounts[index] === 1 ? '' : 's'}`;
+                
+                setTimeout(() => boxEl.classList.remove('active-flip'), 200);
+            }
+
+            avatar.style.display = 'none';
+            
+            if (currentStudent === totalBoxes) {
+                triggerConclusion();
+            } else {
+                document.getElementById('status').innerText = `Next Up: Student #${currentStudent + 1}`;
+                document.getElementById('next-btn').disabled = false;
+                document.getElementById('fast-btn').disabled = false;
+            }
+            isAnimating = false;
+        }
+
+        function runInstantConclusion() {
+            if (isAnimating) return;
+            while (currentStudent < totalBoxes) {
+                currentStudent++;
+                for (let i = currentStudent; i <= totalBoxes; i += currentStudent) {
+                    const index = i - 1;
+                    boxStates[index] = !boxStates[index];
+                    touchCounts[index]++;
+                    
+                    const boxEl = document.getElementById(`box-${i}`);
+                    if (boxStates[index]) boxEl.className = 'box open';
+                    else boxEl.className = 'box closed';
+                    document.getElementById(`count-${i}`).innerText = `${touchCounts[index]} flips`;
+                }
+            }
+            triggerConclusion();
+        }
+
+        function triggerConclusion() {
+            document.getElementById('next-btn').disabled = true;
+            document.getElementById('fast-btn').disabled = true;
+            document.getElementById('status').innerText = "All 30 Students Done!";
+            document.getElementById('conclusion-modal').classList.add('show');
+        }
+
+        function closeConclusion() {
+            document.getElementById('conclusion-modal').classList.remove('show');
+        }
+
+        function resetGame() {
+            currentStudent = 0;
+            boxStates = Array(totalBoxes).fill(false);
+            touchCounts = Array(totalBoxes).fill(0);
+            isAnimating = false;
+            
+            for (let i = 1; i <= totalBoxes; i++) {
+                const boxEl = document.getElementById(`box-${i}`);
+                boxEl.className = 'box closed';
+                document.getElementById(`count-${i}`).innerText = '0 flips';
+            }
+            
+            document.getElementById('student-avatar').style.display = 'none';
+            document.getElementById('status').innerText = "Ready for Student #1";
+            document.getElementById('next-btn').disabled = false;
+            document.getElementById('fast-btn').disabled = false;
+        }
+    </script>
+</body>
+</html>
